@@ -1,17 +1,21 @@
 [general]
-name=QGIS 3 → 4 betűjavítás
+name=QGIS 3 → 4 Font Fix
+name[hu]=QGIS 3 → 4 betűjavítás
 qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 supportsQt6=True
-description=QGIS 3-as projektek betöltésekor automatikusan kijavítja az elromlott félkövér/dőlt betűtípusokat, és szól, mit javított.
-about=A Qt5 → Qt6 váltás miatt a QGIS 3-ban mentett projektek fontWeight értékei (0-99 skála) QGIS 4-ben rosszul jelennek meg (pl. a félkövér eltűnik), és a lokalizált stílusnevek (pl. "Félkövér") ékezetei elveszhetnek. A plugin megnyitáskor átszámolja a vastagságokat a 100-900 skálára, a sérült stílusneveket kijavítja, majd üzenetsávban jelzi a javításokat. Az eredeti fájl a lemezen érintetlen marad, a javítás mentéskor kerül bele.
-version=1.0.0
+description=Automatically fixes broken bold/italic fonts when a QGIS 3 project is opened in QGIS 4, and tells you what it fixed.
+description[hu]=QGIS 3-as projektek betöltésekor automatikusan kijavítja az elromlott félkövér/dőlt betűtípusokat, és szól, mit javított.
+about=Because of the Qt5 → Qt6 switch, font weights stored in QGIS 3 projects (0-99 scale) are displayed wrongly in QGIS 4 (e.g. bold labels lose their boldness), and localized style names (e.g. "Félkövér") can lose their accented characters. When a project is opened, the plugin converts the weights to the 100-900 scale, repairs corrupted style names and reports the fixes in the message bar. The original file on disk is left untouched; the fix is written when you save the project. The user interface follows the QGIS language (English / Hungarian).
+about[hu]=A Qt5 → Qt6 váltás miatt a QGIS 3-ban mentett projektek fontWeight értékei (0-99 skála) QGIS 4-ben rosszul jelennek meg (pl. a félkövér eltűnik), és a lokalizált stílusnevek (pl. "Félkövér") ékezetei elveszhetnek. A plugin megnyitáskor átszámolja a vastagságokat a 100-900 skálára, a sérült stílusneveket kijavítja, majd üzenetsávban jelzi a javításokat. Az eredeti fájl a lemezen érintetlen marad, a javítás mentéskor kerül bele. A felület a QGIS nyelvét követi (angol / magyar).
+version=1.1.0
 author=danzig666
 email=5346511+danzig666@users.noreply.github.com
 homepage=https://github.com/danzig666/qgis4-font-autofix
 repository=https://github.com/danzig666/qgis4-font-autofix
 tracker=https://github.com/danzig666/qgis4-font-autofix/issues
-changelog=1.0.0 Első kiadás
+changelog=1.1.0 English user interface on non-Hungarian QGIS, Hungarian on Hungarian QGIS
+    1.0.0 First release
 category=Project
 tags=font,label,qgis4,migration,bold,qt6
 experimental=False

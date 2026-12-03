@@ -2,6 +2,7 @@
 """
 Projekt betöltésekor automatikusan kijavítja a QGIS 3-ból örökölt
 betűvastagság-hibákat (félkövér/dőlt feliratok), és szól, mit javított.
+A felület szövegei a QGIS nyelvét követik (magyar / angol), lásd i18n.py.
 
 Működés:
   1. Egy QgsCustomProjectOpenHandler még a betöltés ELŐTT megnézi a fájlt
@@ -18,21 +19,20 @@ Működés:
 import os
 import shutil
 
-from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsProject, QgsSettings
+from qgis.core import Qgis, QgsMessageLog, QgsProject, QgsSettings
 from qgis.gui import QgsCustomProjectOpenHandler
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtGui import QAction
 from qgis.PyQt.QtWidgets import QMessageBox, QPushButton
 
 from . import fontfix_core as core
+from .i18n import tr
 
-TAG = 'QGIS4 betűjavítás'
 SETTING_AUTO = 'qgis4_font_autofix/auto'
-MENU = '&QGIS 3 → 4 betűjavítás'
 
 
 def log(msg, level=Qgis.MessageLevel.Info):
-    QgsMessageLog.logMessage(msg, TAG, level)
+    QgsMessageLog.logMessage(msg, tr('tag'), level)
 
 
 class _OpenHandler(QgsCustomProjectOpenHandler):
@@ -47,7 +47,7 @@ class _OpenHandler(QgsCustomProjectOpenHandler):
         try:
             return self.plugin.open_with_fix(path, from_handler=True)
         except Exception as e:  # soha ne akadályozzuk meg a normál megnyitást
-            log('Hiba a javítás közben, normál betöltés: %s' % e, Qgis.MessageLevel.Critical)
+            log(tr('log_error_normal') % e, Qgis.MessageLevel.Critical)
             self.plugin._busy = False
             return False
 
@@ -67,14 +67,14 @@ class Qgis4FontAutofix:
         self.iface.registerCustomProjectOpenHandler(self.handler)
         QgsProject.instance().readProject.connect(self._on_read_project)
 
-        a_auto = QAction('Automatikus javítás projekt betöltésekor', self.iface.mainWindow())
+        a_auto = QAction(tr('act_auto'), self.iface.mainWindow())
         a_auto.setCheckable(True)
         a_auto.setChecked(self.auto_enabled())
         a_auto.toggled.connect(lambda on: QgsSettings().setValue(SETTING_AUTO, on))
-        a_now = QAction('Aktuális projekt ellenőrzése / javítása most', self.iface.mainWindow())
+        a_now = QAction(tr('act_now'), self.iface.mainWindow())
         a_now.triggered.connect(self.fix_current_project)
         for a in (a_auto, a_now):
-            self.iface.addPluginToMenu(MENU, a)
+            self.iface.addPluginToMenu(tr('menu'), a)
             self.actions.append(a)
 
     def unload(self):
@@ -86,7 +86,7 @@ class Qgis4FontAutofix:
             self.iface.unregisterCustomProjectOpenHandler(self.handler)
             self.handler = None
         for a in self.actions:
-            self.iface.removePluginMenu(MENU, a)
+            self.iface.removePluginMenu(tr('menu'), a)
         self.actions = []
 
     @staticmethod
@@ -108,7 +108,7 @@ class Qgis4FontAutofix:
         if not stats:
             if manual:
                 self.iface.messageBar().pushMessage(
-                    TAG, 'Nincs javítanivaló ebben a projektben.', Qgis.MessageLevel.Info, 5)
+                    tr('tag'), tr('nothing'), Qgis.MessageLevel.Info, 5)
             return False
 
         folder, base = os.path.split(path)
@@ -119,10 +119,9 @@ class Qgis4FontAutofix:
             with open(tmp, 'wb') as f:
                 f.write(data)
         except OSError as e:
-            log('Nem írható a projekt mappája (%s), a javítás kimarad: %s' % (folder, e),
-                Qgis.MessageLevel.Warning)
+            log(tr('log_not_writable') % (folder, e), Qgis.MessageLevel.Warning)
             self._failed.add(path)
-            self._notify_failed(path, e)
+            self._notify_failed(e)
             return False
         try:
             # .qgs mellett a kiegészítő adatok (.qgd) külön fájlban vannak
@@ -144,7 +143,7 @@ class Qgis4FontAutofix:
                         QTimer.singleShot(3000, lambda p=p: os.path.exists(p) and os.remove(p))
 
         if not ok:
-            log('A javított projekt betöltése nem sikerült: %s' % prj.error(), Qgis.MessageLevel.Critical)
+            log(tr('log_load_failed') % prj.error(), Qgis.MessageLevel.Critical)
             self._failed.add(path)
             return False
 
@@ -176,20 +175,17 @@ class Qgis4FontAutofix:
         except Exception as e:
             self._busy = False
             self._failed.add(path)
-            log('Hiba a javítás közben: %s' % e, Qgis.MessageLevel.Critical)
+            log(tr('log_error') % e, Qgis.MessageLevel.Critical)
 
     def fix_current_project(self):
         prj = QgsProject.instance()
         path = prj.fileName()
         if not path:
-            self.iface.messageBar().pushMessage(TAG, 'Nincs mentett projekt megnyitva.',
+            self.iface.messageBar().pushMessage(tr('tag'), tr('no_project'),
                                                 Qgis.MessageLevel.Warning, 5)
             return
         if prj.isDirty():
-            r = QMessageBox.question(
-                self.iface.mainWindow(), TAG,
-                'A projektnek mentetlen módosításai vannak. A javítás a lemezen lévő '
-                'változatot tölti újra, a mentetlen módosítások elvesznek.\n\nFolytatod?')
+            r = QMessageBox.question(self.iface.mainWindow(), tr('tag'), tr('dirty_q'))
             if r != QMessageBox.StandardButton.Yes:
                 return
         self._failed.discard(path)
@@ -199,19 +195,16 @@ class Qgis4FontAutofix:
     def _notify_fixed(self, path, version, summary, lines):
         QgsProject.instance().setDirty(True)
         bar = self.iface.messageBar()
-        text = 'Javítva: %s. Mentsd a projektet, hogy a javítás a fájlba kerüljön.' % summary
-        w = bar.createMessage(TAG, text)
-        btn = QPushButton('Részletek')
-        detail = '%s\nA fájlt mentő QGIS: %s\n\n%s\n\nAz eredeti fájl a lemezen változatlan; ' \
-                 'a javítás mentéskor kerül bele.' % (path, version or '?', '\n'.join(lines))
-        btn.clicked.connect(lambda: QMessageBox.information(self.iface.mainWindow(), TAG, detail))
+        w = bar.createMessage(tr('tag'), tr('fixed') % summary)
+        btn = QPushButton(tr('details'))
+        detail = tr('detail_body') % (path, version or '?', '\n'.join(lines))
+        btn.clicked.connect(lambda: QMessageBox.information(self.iface.mainWindow(), tr('tag'), detail))
         w.layout().addWidget(btn)
         bar.pushWidget(w, Qgis.MessageLevel.Success, 0)
 
-    def _notify_failed(self, path, err):
+    def _notify_failed(self, err):
         self.iface.messageBar().pushMessage(
-            TAG, 'A betűtípus-hibák nem javíthatók automatikusan (a mappa nem írható): %s' % err,
-            Qgis.MessageLevel.Warning, 15)
+            tr('tag'), tr('not_writable') % err, Qgis.MessageLevel.Warning, 15)
 
     @staticmethod
     def _mtime(path):

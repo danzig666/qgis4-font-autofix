@@ -17,10 +17,6 @@ import zipfile
 # Qt5 QFont::Weight -> Qt6 QFont::Weight
 QT5_TO_QT6 = {0: 100, 12: 200, 25: 300, 50: 400, 57: 500, 63: 600, 75: 700, 81: 800, 87: 900}
 
-WEIGHT_NAMES = {100: 'vékony', 200: 'extra vékony', 300: 'könnyű', 400: 'normál',
-                500: 'közepes', 600: 'félkövér (semi)', 700: 'félkövér', 800: 'extra félkövér',
-                900: 'fekete'}
-
 
 class Counter(dict):
     def __missing__(self, key):
@@ -141,20 +137,22 @@ def fix_project_file(path):
     return fix_project_bytes(data, path.lower().endswith('.qgz'))
 
 
-def describe(stats):
-    """(összefoglaló mondat, részletes sorok listája)"""
+def describe(stats, lang=None):
+    """(összefoglaló mondat, részletes sorok listája) a felület nyelvén"""
+    from .i18n import tr, weight_name
     weights = sum(v for k, v in stats.items() if k[0] == 'weight')
     styles = sum(v for k, v in stats.items() if k[0] == 'style')
     parts = []
     if weights:
-        parts.append('%d betűvastagság (Qt5 → Qt6 skála)' % weights)
+        parts.append(tr('sum_weights', lang) % weights)
     if styles:
-        parts.append('%d sérült betűstílus-név' % styles)
+        parts.append(tr('sum_styles', lang) % styles)
+    pcs = tr('pcs', lang)
     lines = []
     for k in sorted(stats, key=lambda k: (k[0] != 'weight', str(k[1]), str(k[2]))):
         if k[0] == 'weight':
-            lines.append('fontWeight %d → %d (%s): %d db'
-                         % (k[1], k[2], WEIGHT_NAMES.get(k[2], ''), stats[k]))
+            lines.append('fontWeight %d → %d (%s): %s'
+                         % (k[1], k[2], weight_name(k[2], lang), pcs % stats[k]))
         else:
-            lines.append('namedStyle "%s" → "%s": %d db' % (k[1], k[2], stats[k]))
+            lines.append('namedStyle "%s" → "%s": %s' % (k[1], k[2], pcs % stats[k]))
     return ', '.join(parts), lines

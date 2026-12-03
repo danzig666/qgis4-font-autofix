@@ -1,10 +1,89 @@
-# QGIS 3 → 4 betűjavítás (qgis4-font-autofix)
+# QGIS 3 → 4 Font Fix (qgis4-font-autofix)
+
+**[English](#english) | [Magyar](#magyar)**
+
+---
+
+<a id="english"></a>
+
+## English
+
+A QGIS 4 plugin that **automatically fixes broken font weights** (lost bold, wrong-weight labels) when you open a project made in QGIS 3, and tells you in the message bar what it fixed.
+
+The user interface follows the QGIS language: Hungarian on a Hungarian QGIS, English on every other language.
+
+### The problem
+
+QGIS 4 moved to Qt6, which stores font weights on a different scale:
+
+| | Qt5 (QGIS 3) | Qt6 (QGIS 4) |
+|---|---|---|
+| Normal | 50 | 400 |
+| Bold | 75 | 700 |
+
+QGIS 4 doesn't convert `<text-style fontWeight="75">` values in QGIS 3 projects, so bold labels turn thin and normal ones shift. Localized style names (e.g. `namedStyle="Félkövér"`) can also lose their accented characters (`"F?lk?v?r"`), so the font is not shown in the right style either.
+
+This affects every text format: layer labels, layout labels, legends, scale bars, map grids and annotations.
+
+### What the plugin does
+
+When a project is opened (Project > Open, recent projects, drag & drop, command line), **before it is loaded**, the plugin:
+
+1. Scans the project file (`.qgs` / `.qgz`).
+2. Converts Qt5 `fontWeight` values (0–99) to the Qt6 100–900 scale.
+3. Repairs corrupted style names based on weight and italic (`Regular`, `Bold`, `Italic`, `Bold Italic`).
+4. Loads the fixed project and lists the fixes in a green message bar. The **Details** button shows the full list.
+
+```
+Fixed: 240 font weight(s) (Qt5 → Qt6 scale), 8 corrupted font style name(s).
+Save the project to write the fix to the file.   [Details]
+```
+
+**The original file on disk is not changed.** The project opens as modified (unsaved), and the fix is only written to the file when you save. Until you save it in QGIS 4, the file still works in QGIS 3.
+
+Good to know:
+
+- Relative layer paths and auxiliary storage (`.qgd`) are preserved. The plugin writes the fixed temporary copy into the project's folder, deletes it after loading, and restores the project's file name to the original.
+- If there's nothing to fix, it does nothing, so opening the same file repeatedly is safe.
+- It also fixes projects already saved in QGIS 4 that still carry the broken values, because a weight below 100 is always wrong in QGIS 4.
+- If a project is loaded some other way (e.g. another plugin calls `QgsProject.read()`), the plugin reloads it fixed afterwards.
+
+### Menu
+
+**Plugins > QGIS 3 → 4 Font Fix**
+
+- *Fix fonts automatically when a project is opened*: on/off (on by default).
+- *Check / fix current project now*: manual check and fix.
+
+Fixes are also written to the **QGIS log**, on the "QGIS 3→4 font fix" tab.
+
+### Installation
+
+1. Download the latest `qgis4_font_autofix-x.y.z.zip` from [Releases](https://github.com/danzig666/qgis4-font-autofix/releases).
+2. In QGIS 4: **Plugins > Manage and Install Plugins > Install from ZIP**, and pick the zip.
+3. Make sure "QGIS 3 → 4 Font Fix" is ticked.
+
+Manual install: copy the `qgis4_font_autofix` folder to
+`%APPDATA%\QGIS\QGIS4\profiles\default\python\plugins\`
+
+Requirement: QGIS 4.0 or later (tested with 4.4).
+
+### Limitations
+
+- If the project folder is not writable, the automatic fix is skipped and you get a warning.
+- Only text formats stored in `<text-style>` elements are fixed. Plain legacy `QFont` settings (e.g. font marker symbols) are left alone.
+
+---
+
+<a id="magyar"></a>
+
+## Magyar
 
 QGIS 4 plugin, amely a QGIS 3-ban készült projektek betöltésekor **automatikusan kijavítja az elromlott betűvastagságokat** (eltűnt félkövér, rossz vastagságú feliratok), és üzenetsávban jelzi, mit javított.
 
-*English summary below.*
+A felület a QGIS nyelvét követi: magyar QGIS-en magyar, minden más nyelven angol.
 
-## A probléma
+### A probléma
 
 A QGIS 4 Qt6-ra váltott, és a Qt6 más skálán tárolja a betűvastagságot:
 
@@ -17,7 +96,7 @@ A QGIS 3-as projektekben a `<text-style fontWeight="75">` értékeket a QGIS 4 n
 
 Ez minden szövegformátumot érint: réteg feliratait, nyomtatási elrendezések címkéit, jelmagyarázatát, méretarányát, a térképkeret-rácsot és a megjegyzéseket.
 
-## Mit csinál a plugin
+### Mit csinál a plugin
 
 Projekt megnyitásakor (Projekt > Megnyitás, legutóbbi projektek, behúzás, parancssor), **még a betöltés előtt**:
 
@@ -49,7 +128,7 @@ További tudnivalók:
 
 A javítások a **QGIS naplójába** is bekerülnek, a „QGIS4 betűjavítás” fülre.
 
-## Telepítés
+### Telepítés
 
 1. Töltsd le a legfrissebb `qgis4_font_autofix-x.y.z.zip` fájlt a [Releases](https://github.com/danzig666/qgis4-font-autofix/releases) oldalról.
 2. QGIS 4-ben: **Bővítmények > Bővítmények kezelése és telepítése > Telepítés ZIP-ből**, és válaszd ki a zip-et.
@@ -60,21 +139,13 @@ Kézi telepítés: a `qgis4_font_autofix` mappát másold ide:
 
 Követelmény: QGIS 4.0 vagy újabb, 4.4-gyel tesztelve.
 
-## Korlátok
+### Korlátok
 
 - Ha a projekt mappája nem írható, az automatikus javítás kimarad, és erről figyelmeztetést kapsz.
 - A plugin csak a `<text-style>` elemekben tárolt szövegformátumokat javítja. A régi, egyszerű `QFont` beállításokhoz (pl. a „Betű jelölő” szimbólumokhoz) nem nyúl.
 
 ---
 
-## English summary
+## License / Licenc
 
-QGIS 4 moved to Qt6, which stores font weights on a 100–900 scale instead of Qt5's 0–99. QGIS 3 projects opened in QGIS 4 therefore lose bold labels, and localized style names can get corrupted (e.g. `"F?lk?v?r"`). The fonts of labels, layout items, legends, scale bars, grids and annotations are all affected.
-
-This plugin hooks into project opening, converts Qt5 `fontWeight` values to the Qt6 scale, repairs corrupted `namedStyle` values, loads the fixed project and shows what it changed in the message bar. The file on disk is left untouched until you save the project.
-
-Install it from the release zip via *Plugins > Manage and Install Plugins > Install from ZIP*. The UI is in Hungarian.
-
-## Licenc
-
-GPL-2.0-or-later, lásd: [LICENSE](LICENSE).
+GPL-2.0-or-later, see / lásd: [LICENSE](LICENSE).
