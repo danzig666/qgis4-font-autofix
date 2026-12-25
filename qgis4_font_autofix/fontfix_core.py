@@ -45,8 +45,12 @@ def is_corrupt_style(name):
     return "?" in name or "�" in name
 
 
-# <text-style ...> normál és escape-elt (&lt;text-style ... /&gt;) formában
-TAG_RE = re.compile(r'<text-style\b[^>]*>|&lt;text-style\b.*?&gt;', re.S)
+# <text-style ...> normál és escape-elt (&lt;text-style ... /&gt;) formában.
+# Az idézőjelek között (pl. "a" > 5 feliratkifejezés) és az escape-elt címke
+# végén a > jel nyersen is állhat, ezért az értékeket egyben kell átlépni.
+TAG_RE = re.compile(
+    r'<text-style\b[^>"]*(?:"[^"]*"[^>"]*)*>'
+    r'|&lt;text-style\b(?:&quot;[^"<]*?&quot;|"[^"<]*"|(?!&gt;|&quot;)[^>"<])*(?:>|&gt;)', re.S)
 
 
 def fix_tag(tag, stats):

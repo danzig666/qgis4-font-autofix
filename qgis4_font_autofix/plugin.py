@@ -104,8 +104,8 @@ class Qgis4FontAutofix:
             return False
 
         stats, data, version = core.fix_project_file(path)
-        self._checked[path] = self._mtime(path)
         if not stats:
+            self._checked[path] = self._mtime(path)
             if manual:
                 self.iface.messageBar().pushMessage(
                     tr('tag'), tr('nothing'), Qgis.MessageLevel.Info, 5)
@@ -114,7 +114,7 @@ class Qgis4FontAutofix:
         folder, base = os.path.split(path)
         stem, ext = os.path.splitext(base)
         tmp = os.path.join(folder, '%s.fontfix_tmp_%d%s' % (stem, os.getpid(), ext))
-        tmp_qgd = None
+        tmp_files = [tmp]
         try:
             with open(tmp, 'wb') as f:
                 f.write(data)
@@ -124,19 +124,21 @@ class Qgis4FontAutofix:
             self._notify_failed(e)
             return False
         try:
-            # .qgs mellett a kiegészítő adatok (.qgd) külön fájlban vannak
-            qgd = os.path.join(folder, stem + '.qgd')
-            if ext.lower() == '.qgs' and os.path.isfile(qgd):
-                tmp_qgd = os.path.splitext(tmp)[0] + '.qgd'
-                shutil.copy2(qgd, tmp_qgd)
+            # .qgs mellett a kiegészítő adatok (.qgd) és a projektbe csatolt
+            # fájlok (_attachments.zip) külön fájlban vannak
+            for suffix in ('.qgd', '_attachments.zip'):
+                extra = os.path.join(folder, stem + suffix)
+                if ext.lower() == '.qgs' and os.path.isfile(extra):
+                    tmp_files.append(os.path.splitext(tmp)[0] + suffix)
+                    shutil.copy2(extra, tmp_files[-1])
 
             self._busy = True
             prj = QgsProject.instance()
             ok = prj.read(tmp)
         finally:
             self._busy = False
-            for p in (tmp, tmp_qgd):
-                if p and os.path.exists(p):
+            for p in tmp_files:
+                if os.path.exists(p):
                     try:
                         os.remove(p)
                     except OSError:
